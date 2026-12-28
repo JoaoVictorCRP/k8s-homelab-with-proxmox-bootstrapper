@@ -1,0 +1,66 @@
+- name: Install Helm
+  ansible.builtin.shell: curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  args:
+    creates: /usr/local/bin/helm
+
+- name: Add Helm repositories
+  ansible.builtin.shell: |
+    helm repo add cilium https://helm.cilium.io --force-update
+    helm repo add metallb https://metallb.github.io/metallb --force-update
+    helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server --force-update
+    helm repo update
+  changed_when: false
+
+# ipam.mode=kubernetes: Cilium uses the podCIDR that kubeadm assigns to each node
+# (otherwise it uses its own 10.0.0.0/8 pool and ignores pod_subnet).
+- name: Cilium
+  ansible.builtin.command: >
+    helm upgrade --install cilium cilium/cilium -n kube-system
+    {{ '--version ' + cilium_version if cilium_version else '' }}
+    --set ipam.mode=kubernetes
+    --set operator.replicas=1
+    --wait --timeout 10m
+
+- name: Wait for all nodes to be Ready
+  ansible.builtin.command: kubectl wait --for=condition=Ready nodes --all --timeout=600s
+  changed_when: false
+
+- name: MetalLB
+  ansible.builtin.command: >
+    helm upgrade --install metallb metallb/metallb -n metallb-system --create-namespace
+    {{ '--version ' + metallb_version if metallb_version else '' }}
+    --wait --timeout 10m
+
+- name: Render the MetalLB IP pool
+  ansible.builtin.template:
+    src: metallb-pool.yaml.j2
+    dest: /root/metallb-pool.yaml
+    mode: "0600"
+
+- name: Apply the MetalLB IP pool
+  ansible.builtin.command: kubectl apply -f /root/metallb-pool.yaml
+  register: metallb_apply
+  changed_when: "'configured' in metallb_apply.stdout or 'created' in metallb_apply.stdout"
+  retries: 5
+  delay: 10
+  until: metallb_apply.rc == 0
+
+- name: local-path-provisioner
+  ansible.builtin.command: >
+    kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/{{ local_path_version }}/deploy/local-path-storage.yaml
+  register: lp_apply
+  changed_when: "'created' in lp_apply.stdout or 'configured' in lp_apply.stdout"
+
+- name: Set local-path as the default StorageClass
+  ansible.builtin.command: >
+    kubectl patch storageclass local-path
+    -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
+  changed_when: false
+
+# kubelet-insecure-tls: kubelets use self-signed certificates in a default kubeadm setup
+- name: metrics-server
+  ansible.builtin.command: >
+    helm upgrade --install metrics-server metrics-server/metrics-server -n kube-system
+    {{ '--version ' + metrics_server_version if metrics_server_version else '' }}
+    --set 'args={--kubelet-insecure-tls}'
+    --wait --timeout 5m

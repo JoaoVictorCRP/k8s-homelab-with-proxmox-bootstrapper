@@ -1,0 +1,21 @@
+# --- Kubernetes ---
+# Minor version of the pkgs.k8s.io repository. If you are studying for the CKA,
+# match the exam version (see github.com/cncf/curriculum).
+kube_minor: "v1.37"
+
+cluster_name: homelab
+# Stable name for the API server. It points to the single control plane;
+# for HA, point it to a virtual IP instead (kube-vip/keepalived).
+control_plane_endpoint: "k8s-api.homelab.lan"
+pod_subnet: "10.244.0.0/16"
+service_subnet: "10.96.0.0/12"
+
+# --- Addons ---
+# Empty = latest chart version. Pin them once your cluster is stable.
+cilium_version: ""
+metallb_version: ""
+metrics_server_version: ""
+local_path_version: "v0.0.32"
+
+# CHANGE ME: a free range in your LAN, OUTSIDE your router's DHCP range.
+metallb_ip_range: "192.168.1.200-192.168.1.220"

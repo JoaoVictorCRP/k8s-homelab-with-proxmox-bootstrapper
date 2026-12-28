@@ -1,0 +1,28 @@
+# Copy to terraform.tfvars and adjust to your environment.
+
+proxmox_endpoint  = "https://192.168.1.10:8006/"
+proxmox_api_token = "terraform@pve!tf=00000000-0000-0000-0000-000000000000"
+ssh_public_key    = "ssh-ed25519 AAAA... you@example"
+
+gateway = "192.168.1.1"
+
+# One control plane plus any number of workers. Use IPs outside your router's DHCP range.
+# Sized for a 16 GB host, leaving about 3 GB to Proxmox.
+nodes = {
+  "k8s-cp-01" = { vm_id = 201, role = "control-plane", ip = "192.168.1.60", cores = 2, memory = 3072, disk = 40 }
+  "k8s-wk-01" = { vm_id = 211, role = "worker", ip = "192.168.1.61", cores = 3, memory = 5120, disk = 80 }
+  "k8s-wk-02" = { vm_id = 212, role = "worker", ip = "192.168.1.62", cores = 3, memory = 5120, disk = 80 }
+}
+
+# Optional, shown with their defaults.
+# proxmox_node         = "pve"
+# proxmox_insecure     = true
+# proxmox_ssh_username = "root"
+# vm_datastore         = "local-lvm"
+# snippets_datastore   = "local"
+# bridge               = "vmbr0"
+# network_prefix       = 24
+# dns_servers          = ["1.1.1.1", "8.8.8.8"]
+# domain               = "homelab.lan"
+# timezone             = "Etc/UTC"
+# vm_user              = "ubuntu"

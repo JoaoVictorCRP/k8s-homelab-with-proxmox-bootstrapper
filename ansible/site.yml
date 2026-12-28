@@ -1,0 +1,25 @@
+- name: Base setup for all nodes (OS, containerd, kubeadm)
+  hosts: k8s
+  become: true
+  roles:
+    - common
+    - containerd
+    - kube_packages
+
+- name: Control plane
+  hosts: control_plane
+  become: true
+  roles:
+    - control_plane
+
+- name: Workers
+  hosts: workers
+  become: true
+  roles:
+    - worker
+
+- name: Addons (Cilium, MetalLB, storage, metrics)
+  hosts: control_plane
+  become: true
+  roles:
+    - addons

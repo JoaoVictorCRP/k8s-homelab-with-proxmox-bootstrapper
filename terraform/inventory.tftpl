@@ -1,0 +1,20 @@
+[control_plane]
+%{ for name, n in nodes ~}
+%{ if n.role == "control-plane" ~}
+${name} ansible_host=${n.ip}
+%{ endif ~}
+%{ endfor ~}
+
+[workers]
+%{ for name, n in nodes ~}
+%{ if n.role == "worker" ~}
+${name} ansible_host=${n.ip}
+%{ endif ~}
+%{ endfor ~}
+
+[k8s:children]
+control_plane
+workers
+
+[k8s:vars]
+ansible_user=${vm_user}
