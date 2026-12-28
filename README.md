@@ -77,3 +77,7 @@ The deployment runs two replicas on different nodes, so it needs at least two sc
 - **Storage:** local-path volumes live on one node's disk and are not replicated. Back up your data.
 - **ZFS on Proxmox:** limit the ARC size, otherwise it competes with the VMs for RAM.
 - **Upgrades:** change `kube_minor` for new installs. Upgrading a running cluster (`kubeadm upgrade`) is intentionally not automated.
+
+## License
+
+[MIT](LICENSE)
